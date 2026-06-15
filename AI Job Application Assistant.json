@@ -1,0 +1,352 @@
+{
+  "name": "AI Job Application Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-application",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "c3b5f988-1d71-4606-8742-4ccceed640d0",
+      "name": "Webhook - Receive User Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -336
+      ],
+      "webhookId": "job-application-webhook"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert career coach and professional writer with 15+ years of experience crafting compelling job application materials. Your cover letters are known for being personalized, engaging, and highly effective at getting interviews. Always write in a professional yet warm tone. Structure the cover letter with: 1) Strong opening hook, 2) Why this company/role specifically, 3) Key matching skills with concrete examples, 4) Value proposition, 5) Strong closing call to action. Keep it to 3-4 paragraphs, under 400 words.",
+              "role": "system"
+            },
+            {
+              "content": "Please write a personalized cover letter based on the following:\n\n=== JOB POST ===\n{{ $json.jobPost }}\n\n=== CANDIDATE RESUME ===\n{{ $json.resumeText }}\n\n=== INSTRUCTIONS ===\n- Address gaps creatively and positively\n- Highlight the top 3 matching skills from the resume\n- Mention the company name if found in the job post\n- Use specific examples from the resume where possible\n- End with enthusiasm and a clear call to action\n- Do NOT use placeholder text like [Your Name] — write naturally"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1000,
+          "temperature": 0.7
+        }
+      },
+      "id": "471e362b-1317-4e95-82b9-4ffbf37a1d6c",
+      "name": "OpenAI - Generate Cover Letter",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        -144,
+        -416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "9So1ld1vybKngZlz",
+          "name": "OpenAi account 11"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are an expert resume writer and ATS optimization specialist. Your resume summaries are concise, powerful, and keyword-optimized for both human readers and applicant tracking systems. Write in first person, present tense. Focus on quantifiable achievements, core competencies, and value delivered. Keep it to 3-5 sentences (80-120 words).",
+              "role": "system"
+            },
+            {
+              "content": "Create a powerful, ATS-optimized resume summary for this candidate applying to the following position:\n\n=== JOB POST ===\n{{ $json.jobPost }}\n\n=== CANDIDATE RESUME ===\n{{ $json.resumeText }}\n\n=== INSTRUCTIONS ===\n- Start with years of experience and job title\n- Include 3-4 keywords from the job post naturally\n- Mention 1-2 quantifiable achievements if available\n- Highlight the most relevant technical or soft skills\n- End with the type of role/impact they seek\n- Keep it under 120 words, punchy and confident"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 300,
+          "temperature": 0.5
+        }
+      },
+      "id": "95a1a3e6-4dd3-4db7-9799-c3dddea30a83",
+      "name": "OpenAI - Generate Resume Summary",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        -144,
+        -224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "9So1ld1vybKngZlz",
+          "name": "OpenAi account 11"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Safe data fetch - error hobe na\nlet coverLetter = '';\nlet resumeSummary = '';\nlet userData = {};\n\ntry {\n  coverLetter = $('OpenAI - Generate Cover Letter').first().json.message.content;\n} catch(e) {\n  coverLetter = 'Cover letter could not be generated.';\n}\n\ntry {\n  resumeSummary = $('OpenAI - Generate Resume Summary').first().json.message.content;\n} catch(e) {\n  resumeSummary = 'Resume summary could not be generated.';\n}\n\ntry {\n  userData = $('Validate & Extract Input').first().json;\n} catch(e) {\n  userData = $input.first().json || {};\n}\n\nconst userName  = userData.userName  || 'Job Seeker';\nconst email     = userData.email     || 'user@example.com';\nconst requestId = userData.requestId || ('REQ-' + Date.now());\n\nconst today = new Date();\nconst dateStr = today.toLocaleDateString('en-US', {\n  year: 'numeric',\n  month: 'long',\n  day: 'numeric'\n});\n\nconst htmlContent = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <style>\n    * { margin: 0; padding: 0; box-sizing: border-box; }\n    body {\n      font-family: 'Georgia', serif;\n      font-size: 11pt;\n      line-height: 1.7;\n      color: #1a1a2e;\n      background: #ffffff;\n    }\n    .page {\n      max-width: 750px;\n      margin: 0 auto;\n      padding: 50px 60px;\n    }\n    .header {\n      background: #1a1a2e;\n      color: white;\n      padding: 35px 60px;\n      margin: -50px -60px 40px -60px;\n    }\n    .header-name {\n      font-size: 26pt;\n      font-weight: bold;\n      letter-spacing: 1px;\n      margin-bottom: 5px;\n    }\n    .header-subtitle {\n      font-size: 11pt;\n      opacity: 0.85;\n      font-style: italic;\n    }\n    .header-date {\n      font-size: 9pt;\n      opacity: 0.7;\n      margin-top: 8px;\n      letter-spacing: 0.5px;\n    }\n    .section {\n      margin-bottom: 35px;\n    }\n    .section-title {\n      font-size: 13pt;\n      font-weight: bold;\n      color: #0f3460;\n      text-transform: uppercase;\n      letter-spacing: 2px;\n      border-bottom: 2.5px solid #0f3460;\n      padding-bottom: 6px;\n      margin-bottom: 18px;\n    }\n    .section-title span {\n      font-size: 14pt;\n      margin-right: 8px;\n    }\n    .summary-box {\n      background: #f0f4ff;\n      border-left: 4px solid #0f3460;\n      border-radius: 0 8px 8px 0;\n      padding: 18px 22px;\n      font-size: 10.5pt;\n      line-height: 1.8;\n      color: #2c3e50;\n      font-style: italic;\n    }\n    .cover-letter-body {\n      font-size: 10.5pt;\n      line-height: 1.85;\n      color: #2c2c2c;\n      text-align: justify;\n    }\n    .cover-letter-body p {\n      margin-bottom: 14px;\n    }\n    .divider {\n      border: none;\n      border-top: 1px dashed #c0c0c0;\n      margin: 30px 0;\n    }\n    .footer {\n      margin-top: 40px;\n      text-align: center;\n      font-size: 8pt;\n      color: #aaa;\n      border-top: 1px solid #eee;\n      padding-top: 15px;\n    }\n    .badge {\n      display: inline-block;\n      background: #0f3460;\n      color: white;\n      font-size: 7pt;\n      padding: 3px 10px;\n      border-radius: 20px;\n      letter-spacing: 1px;\n      margin-top: 6px;\n      text-transform: uppercase;\n    }\n  </style>\n</head>\n<body>\n  <div class=\"page\">\n\n    <div class=\"header\">\n      <div class=\"header-name\">${userName}</div>\n      <div class=\"header-subtitle\">Job Application Package</div>\n      <div class=\"header-date\">${dateStr} &nbsp;|&nbsp; Ref: ${requestId}</div>\n    </div>\n\n    <div class=\"section\">\n      <div class=\"section-title\"><span>📋</span>Professional Summary</div>\n      <div class=\"summary-box\">${resumeSummary.replace(/\\n/g, '<br>')}</div>\n    </div>\n\n    <hr class=\"divider\">\n\n    <div class=\"section\">\n      <div class=\"section-title\"><span>✉️</span>Cover Letter</div>\n      <div class=\"cover-letter-body\">\n        ${coverLetter\n          .split('\\n')\n          .filter(p => p.trim())\n          .map(p => `<p>${p.trim()}</p>`)\n          .join('')\n        }\n      </div>\n    </div>\n\n    <div class=\"footer\">\n      Generated by AI Job Application Assistant &nbsp;|&nbsp; ${dateStr}\n      <br><span class=\"badge\">Powered by GPT-4o</span>\n    </div>\n\n  </div>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    htmlContent,\n    email,\n    userName,\n    requestId,\n    coverLetter,\n    resumeSummary\n  }\n}];"
+      },
+      "id": "4dee4207-c5a3-423a-9d82-31d9b0674ddd",
+      "name": "Build HTML Document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=🎯 Your Job Application Package is Ready! [{{ $json.requestId }}]",
+        "message": "=<html>\n<body style=\"font-family: Arial, sans-serif; background: #f5f7fa; padding: 30px;\">\n  <div style=\"max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);\">\n    \n    <!-- Header -->\n    <div style=\"background: linear-gradient(135deg, #1a1a2e, #0f3460); padding: 30px; text-align: center;\">\n      <h1 style=\"color: white; margin: 0; font-size: 22px;\">🎯 Your Application is Ready!</h1>\n      <p style=\"color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 13px;\">AI Job Application Assistant</p>\n    </div>\n\n    <!-- Body -->\n    <div style=\"padding: 30px;\">\n      <p style=\"font-size: 15px; color: #333;\">Hello <strong>{{ $json.userName }}</strong>,</p>\n      <p style=\"color: #555; line-height: 1.7;\">Your personalized job application package has been generated successfully! Please find your professional PDF attached to this email.</p>\n\n      <!-- What's Inside -->\n      <div style=\"background: #f0f4ff; border-radius: 8px; padding: 20px; margin: 20px 0;\">\n        <p style=\"font-weight: bold; color: #0f3460; margin: 0 0 12px;\">📦 What's Inside Your PDF:</p>\n        <ul style=\"color: #444; padding-left: 20px; margin: 0; line-height: 2;\">\n          <li>✅ Personalized Cover Letter</li>\n          <li>✅ ATS-Optimized Resume Summary</li>\n        </ul>\n      </div>\n\n      <!-- Tips -->\n      <div style=\"border-left: 3px solid #0f3460; padding-left: 15px; margin: 20px 0;\">\n        <p style=\"font-weight: bold; color: #333; margin: 0 0 8px;\">💡 Pro Tips:</p>\n        <ul style=\"color: #666; padding-left: 18px; margin: 0; font-size: 13px; line-height: 1.9;\">\n          <li>Review and personalize before submitting</li>\n          <li>Add your contact information to the cover letter</li>\n          <li>Tailor the summary for each application</li>\n        </ul>\n      </div>\n\n      <p style=\"color: #555;\">Best of luck with your application! 🚀</p>\n    </div>\n\n    <!-- Footer -->\n    <div style=\"background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #eee;\">\n      <p style=\"color: #aaa; font-size: 11px; margin: 0;\">AI Job Application Assistant &nbsp;|&nbsp; Ref: {{ $json.requestId }}</p>\n    </div>\n  </div>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "cb01ba4a-41e7-42bc-adb2-c98ac1485e08",
+      "name": "Gmail - Send PDF to User",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        -320
+      ],
+      "webhookId": "e2633a21-6b8e-4d4f-8a82-fde858c4661a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fpxnBUDfjhgYW2dF",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "value": "YOUR_GOOGLE_SHEET_ID_HERE"
+        },
+        "sheetName": {
+          "value": "ApplicationLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "RequestID": "={{ $('Build HTML Document').first().json.requestId }}",
+            "Timestamp": "={{ $('Validate & Extract Input').first().json.timestamp }}",
+            "UserEmail": "={{ $('Build HTML Document').first().json.email }}",
+            "UserName": "={{ $('Build HTML Document').first().json.userName }}",
+            "Status": "=Completed",
+            "EmailSent": "=Yes"
+          }
+        },
+        "options": {}
+      },
+      "id": "af336aed-186f-4a37-a979-c02eb38f5e48",
+      "name": "Google Sheets - Log Activity",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GjHOKtjbbYo4xbNl",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Your application package has been generated and sent to {{ $('Build HTML Document').first().json.email }}\",\n  \"requestId\": \"{{ $('Build HTML Document').first().json.requestId }}\",\n  \"timestamp\": \"{{ $('Validate & Extract Input').first().json.timestamp }}\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1a4bba8b-d6c2-4a38-8a67-a28f6b77f8ba",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "225a64ec-d3c3-4b1d-a0a4-6f7ede70c591",
+              "name": "body.name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "3b892943-e780-48ef-a715-3edd8d961bcb",
+              "name": "body.email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "6320de09-549e-45e4-9156-098102e982d3",
+              "name": "body.jobPost",
+              "value": "={{ $json.body.jobPost }}",
+              "type": "string"
+            },
+            {
+              "id": "d0c58e15-8de3-4c68-9250-0e849c337c71",
+              "name": "body.fileName",
+              "value": "={{ $json.body.fileName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -336,
+        -336
+      ],
+      "id": "f84e3bd7-0a8f-4006-9d53-62ebd02fd748",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-htmlcsstopdf.htmlcsstopdf",
+      "typeVersion": 1,
+      "position": [
+        464,
+        -320
+      ],
+      "id": "2bfcf88f-7fd5-416c-95d3-12d85eec4d07",
+      "name": "Convert HTML to PDF"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook - Receive User Input": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI - Generate Cover Letter": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI - Generate Resume Summary": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Document": {
+      "main": [
+        [
+          {
+            "node": "Convert HTML to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Send PDF to User": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Log Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Log Activity": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "OpenAI - Generate Cover Letter",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "OpenAI - Generate Resume Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert HTML to PDF": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Send PDF to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e21665ef-ebd2-476c-8678-5a3b9aa17fa5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6899f52e479530249917972cfceabca99c15ec6eea153ae3944e4645f6d97301"
+  },
+  "id": "CQZSLAGoAD3unUeo",
+  "tags": []
+}
